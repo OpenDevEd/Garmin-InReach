@@ -29,9 +29,11 @@ accounts. Python 3, standard library only. Started December 2026.
 ## Command log
 
 The API keeps no list of commands sent, and `pending` only says whether a request is open now.
-So `inreach.py` appends every command it sends (`locate`, `track`) to `commands.jsonl` in the
-folder of the config file in use (or `command_log=PATH`): time (UTC), path, body and Garmin's
-answer. `history` shows these in place (`>> … sent: location request`), the time from the last
+So `inreach.py` appends every command it sends (`locate`, `track`) to a log: time (UTC), path,
+body and Garmin's answer. The log is state, not config, so by default it is
+`$XDG_STATE_HOME/garmin/commands.jsonl` (`~/.local/state/garmin/commands.jsonl` when
+`XDG_STATE_HOME` is unset; the folder is made when needed). Elsewhere: `$INREACH_COMMAND_LOG`, or
+`command_log=PATH` in the config (the variable wins). `history` shows these in place (`>> … sent: location request`), the time from the last
 command to each later record, and at the end what is open NOW (location request, tracking
 interval). The log holds device IMEIs: keep it out of public repositories.
 
@@ -47,7 +49,7 @@ its own `apikey.conf`; chains such as `~/bin/inreach` → private → repo work)
 - `expires_ddmmyyyy=`: optional; a warning is printed from 14 days before.
 - `imei=`: device IMEI(s), comma-separated (or `--imei`).
 - `url=`: optional, the V2 Inbound URL shown on the Portal Connect page.
-- `command_log=`: optional path of the command log.
+- `command_log=`: optional path of the command log (see Command log).
 
 Never commit `apikey.conf` or `commands.jsonl`.
 

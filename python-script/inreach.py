@@ -77,7 +77,8 @@ EXIT CODES
 CONFIG (key=value lines), first found of: --config FILE, $INREACH_CONF,
 apikey.conf beside any symlink on the way to this script (in link order),
 apikey.conf beside this script, ~/.config/garmin/apikey.conf. Commands sent are
-logged to commands.jsonl beside the config file (or command_log=PATH).
+logged to $XDG_STATE_HOME/garmin/commands.jsonl (default ~/.local/state/garmin/),
+or to command_log=PATH in the config, or to $INREACH_COMMAND_LOG.
   key=...                V2 API key (explore.garmin.com > Settings > Portal
                          Connect > V2 Setup > New API Key; keys expire)
   imei=...               device IMEI(s), comma-separated (or --imei)
@@ -415,21 +416,32 @@ def confirm(args, what):
     return ans.strip().lower() in ("y", "yes")
 
 
-# The API keeps no list of commands sent, so inreach.py keeps its own: commands.jsonl in the
-# folder of the config file in use (set in main), never in the public repository.
+# The API keeps no list of commands sent, so inreach.py keeps its own (path set in main by
+# command_log_path): state, not config, so under $XDG_STATE_HOME, never in the public repository.
 COMMAND_LOG = None
 COMMAND_NAMES = {"Location/LocationRequest": "location request",
                  "Tracking/Tracking": "tracking", "Tracking/Interval": "tracking interval"}
+
+
+def command_log_path(conf):
+    # $INREACH_COMMAND_LOG, then command_log= in the config, then the XDG state folder.
+    p = os.environ.get("INREACH_COMMAND_LOG") or conf.get("command_log")
+    if not p:
+        state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+        p = os.path.join(state, "garmin", "commands.jsonl")
+    return os.path.expanduser(p)
 
 
 def log_command(path, body, answer):
     entry = {"time": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
              "path": path, "body": body, "answer": answer}
     try:
+        os.makedirs(os.path.dirname(COMMAND_LOG) or ".", exist_ok=True)
         with open(COMMAND_LOG, "a") as fh:
             fh.write(json.dumps(entry) + "\n")
     except OSError as e:
-        warn(f"could not write the command log {COMMAND_LOG}: {e}")
+        warn(f"could not write the command log {COMMAND_LOG}: {e} "
+             "(set $INREACH_COMMAND_LOG or command_log= to log elsewhere)")
 
 
 def read_commands():
@@ -787,8 +799,7 @@ def main():
 
     conf = load_config(args.config)
     global COMMAND_LOG
-    COMMAND_LOG = conf.get("command_log") or os.path.join(os.path.dirname(os.path.abspath(
-        conf["_path"])), "commands.jsonl")
+    COMMAND_LOG = command_log_path(conf)
     warn_expiry(conf)
     api = Api(conf, args.timeout)
 
