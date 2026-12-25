@@ -5,6 +5,7 @@ import { $, busy, card, curlFor, errorOf, h, isoDay, lines, pretty, warnList } f
 import type { Child } from "./ui";
 import { setupCommands } from "./commands";
 import { mapOf } from "./map";
+import { refreshHome, setupHome } from "./home";
 import {
   CommandEntry, EMERGENCY, Position, commandImeis, describeCommand, duration, isFix, local,
   mapLink, parseTime, positionLines, positionWarnings, trackingFacts,
@@ -246,7 +247,9 @@ async function saveSettings(e: Event) {
 
 // ------------------------------------------------------------------ layout
 
+let statusRead = false;
 function tab(name: string) {
+  if (name === "status" && !statusRead && config?.key_set && config.imei) { statusRead = true; refreshStatus(); }
   document.querySelectorAll<HTMLElement>(".view").forEach((v) => (v.hidden = v.id !== `view-${name}`));
   document.querySelectorAll<HTMLElement>("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
 }
@@ -270,10 +273,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   ($("hist-start") as HTMLInputElement).value = isoDay(new Date(today.getTime() - 86400e3));
   ($("hist-end") as HTMLInputElement).value = isoDay(new Date(today.getTime() + 86400e3));
   setupCommands({ imei, baseUrl: () => config?.url ?? "", ready: needConfig });
+  setupHome({ imei, ready: needConfig });
   config = await api.configGet();
   renderSettings();
   $("device").textContent = config.imei ? `IMEI ${config.imei}` : "no device set";
   const w = expiryWarning(config);
   if (w) $("banner").textContent = "! " + w;
-  if (config.key_set && config.imei) { tab("status"); refreshStatus(); } else tab("settings");
+  if (config.key_set && config.imei) { tab("home"); refreshHome(); } else tab("settings");
 });

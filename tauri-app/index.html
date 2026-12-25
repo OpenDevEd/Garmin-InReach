@@ -12,6 +12,7 @@
       <h1>inReach</h1>
       <span id="device" class="muted"></span>
       <nav>
+        <button data-tab="home">Home</button>
         <button data-tab="status">Status</button>
         <button data-tab="history">History</button>
         <button data-tab="commands">Commands</button>
@@ -24,6 +25,13 @@
 
     <div class="layout">
       <main>
+        <div class="view" id="view-home" hidden>
+          <div class="buttons"><button id="home-refresh" class="big-btn">Refresh (free)</button></div>
+          <section class="card"><h3>Last position</h3><div id="home-position"></div></section>
+          <section class="card"><h3>Location request</h3><div id="home-locate"></div></section>
+          <section class="card"><h3>Tracking</h3><div id="home-tracking"></div></section>
+        </div>
+
         <div class="view" id="view-status" hidden>
           <p class="muted">Reads only (free, nothing goes to the device). Every call is in the console.</p>
           <button id="status-refresh">Refresh (free)</button>
