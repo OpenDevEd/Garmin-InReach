@@ -17,7 +17,7 @@ accounts. Python 3, standard library only. Started December 2026.
 ./inreach.py status               # all free checks at once, with warnings
 ./inreach.py last                 # last known position, its age, OpenStreetMap link
 ./inreach.py sos                  # emergency state
-./inreach.py tracking             # tracking interval
+./inreach.py tracking             # tracking on/off, interval, last report
 ./inreach.py pending              # location requests still waiting for the device
 ./inreach.py history --start 2026-12-20 [--end ...]   # long ranges can time out: --timeout 90
     # each point: plus code, course as compass point (N, NNE, ...), and a 4th line with time,
@@ -73,8 +73,12 @@ stderr with `--json`.
    when a request is open; `locate` warns before sending a second one.
 4. **Old fixes:** a fix older than 30 min may not be where the device is; speed and course belong
    to the fix, not to now.
-5. **Tracking interval 0** appears to mean tracking is off (not documented); the API reports only
-   the interval, not whether tracking is on.
+5. **Tracking state:** `GET Tracking/Tracking` gives `tracking` (on/off), `interval` and
+   `lastReport` (UTC, no zone marker). `tracking` warns when tracking is on but the last report is
+   older than twice the interval plus 5 min (points missing), and when the interval is over an
+   hour: on 24 Dec 2026 the API showed 14400 s after two points at 600 s, although nobody set it,
+   and no further points came. The device's own screen then said tracking live since 16:34, last
+   point 16:44, all points sent, interval 10 min.
 6. **The plan may hold tracking to its own interval** (usually 10 min on our Flex plan) even if
    Garmin accepts a shorter one; `track on` reminds you to check the spacing in `history`.
    Tracking stays on until `track off`, and each point is charged.

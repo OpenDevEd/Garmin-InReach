@@ -7,7 +7,7 @@ Tools for Garmin inReach satellite communicators (e.g. inReach Mini 2) through G
 | Folder | What |
 |---|---|
 | [`python-script/`](python-script/) | `inreach.py`: command-line client for the IPC Inbound API V2: last known position, history, SOS state, location requests, tracking on/off, with warnings for the traps found in use. Python 3, standard library only. |
-| [`tauri-app/`](tauri-app/) | Desktop (Linux) and Android app doing the same, showing every call it makes and its answer. In progress: reading works; commands next. |
+| [`tauri-app/`](tauri-app/) | Desktop (Linux) and Android app doing the same, showing every call it makes and its answer. In progress: reading and commands work on Linux; Android next. |
 
 ## Garmin's documentation
 
@@ -42,3 +42,11 @@ Tools for Garmin inReach satellite communicators (e.g. inReach Mini 2) through G
 
 API keys (`apikey.conf`) and command logs (`commands.jsonl`, which hold device IMEIs) are
 gitignored. Keep them in a private folder: `inreach.py` finds `apikey.conf` beside a symlink to it.
+
+## Tests
+
+`tests/parity.sh` runs saved API answers (`tests/fixtures/`, IMEI replaced and positions moved
+out to sea) through `inreach.py` and through the app's `interpret.ts`; both must say the same
+(position lines, warnings, tracking state, commands). Needs Python 3 and Node 22.6 or later. The
+fixtures are built by `tests/make_fixtures.py` from answers saved with `inreach.py --json`.
+

@@ -1,0 +1,45 @@
+{
+ "description": "Reconstructed: last known shows a new time with an older place; history has a fix 15 s earlier somewhere else.",
+ "now": "2026-12-24T11:32:00+01:00",
+ "tz": "Europe/Berlin",
+ "last": {
+  "locations": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798108275000)/",
+    "coordinate": {
+     "latitude": 54.38,
+     "longitude": 3.05
+    },
+    "altitude": 23,
+    "speed": 0,
+    "course": 270,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "history": {
+  "historyItems": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798108260000)/",
+    "coordinate": {
+     "latitude": 54.5,
+     "longitude": 3.0
+    },
+    "altitude": 23,
+    "speed": 0,
+    "course": 270,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "tracking": {
+  "devices": []
+ },
+ "commands": []
+}

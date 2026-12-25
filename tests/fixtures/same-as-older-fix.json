@@ -1,0 +1,59 @@
+{
+ "description": "Reconstructed: as contact-without-fix, but history does not have the contact yet.",
+ "now": "2026-12-24T15:08:00+01:00",
+ "tz": "Europe/Berlin",
+ "last": {
+  "locations": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798121219927)/",
+    "coordinate": {
+     "latitude": 54.500055,
+     "longitude": 2.999957
+    },
+    "altitude": 33,
+    "speed": 0,
+    "course": 158,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "history": {
+  "historyItems": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798108260000)/",
+    "coordinate": {
+     "latitude": 54.5,
+     "longitude": 3.0
+    },
+    "altitude": 23,
+    "speed": 0,
+    "course": 270,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798111860000)/",
+    "coordinate": {
+     "latitude": 54.500055,
+     "longitude": 2.999957
+    },
+    "altitude": 33,
+    "speed": 0,
+    "course": 158,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "tracking": {
+  "devices": []
+ },
+ "commands": []
+}

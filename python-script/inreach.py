@@ -7,7 +7,8 @@ device over Iridium, are charged, and need it on with a view of the sky.
 
 FREE (read Garmin's servers)
   status                everything at once: last position (checked), SOS,
-                        open request, tracking interval, with warnings
+                        open request, tracking (on/off, interval, last report),
+                        with warnings
   last                  last known position, its age and a map link
   history [--start D] [--end D]
                         positions and messages (default: last 7 days), each
@@ -15,7 +16,8 @@ FREE (read Garmin's servers)
                         inreach.py shown in place (">>"), then what is open NOW
   pending               is a location request still open?
   sos                   emergency state: none / heightened risk / EMERGENCY
-  tracking              tracking interval (0 = tracking appears to be off)
+  tracking              tracking on/off, interval and last report, with a
+                        warning when points are missing
   raw PATH [NAME=VALUE ...]
                         any GET, as JSON, e.g. raw Location/LastKnownLocation IMEI=...
 
@@ -608,6 +610,31 @@ def cmd_locate(api, args, imei):
     return 0 if all(v == "fix" for v in result.values()) else 4
 
 
+def tracking_facts(d, now=None):
+    """Tracking state from GET Tracking/Tracking: (line, warnings). The API gives tracking (on/off),
+    interval and lastReport; a lastReport much older than the interval means points are missing
+    (seen 24 Dec 2026: on, 600 s, last report 16:44, nothing for hours). Same rules as the app's
+    trackingFacts (tauri-app/src/interpret.ts)."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    last = parse_time(d.get("lastReport"))
+    if last is not None and last.tzinfo is None:
+        last = last.replace(tzinfo=dt.timezone.utc)
+    n = d.get("interval")
+    line = (f"tracking {'ON' if d.get('tracking') else 'off'}, interval {n if n is not None else '?'} s"
+            + (f", last report {local(last)} ({age(last)})" if last else ", no last report"))
+    ws = []
+    if d.get("tracking") and n and last:
+        late = (now - last).total_seconds()
+        if late > 2 * n + 300:
+            ws.append(f"tracking is on every {duration(n)}, but the last report was {duration(late)}"
+                      " ago: points are missing (device off, no sky view, or the device has not"
+                      " applied the setting)")
+    if d.get("tracking") and n and n > 3600:
+        ws.append(f"interval {duration(n)}: longer than any we set (14400 s appeared unasked on"
+                  " 24 Dec 2026)")
+    return line, ws
+
+
 def check_interval(n):
     if not 30 <= n <= 65535:
         sys.exit(f"inreach: interval must be 30-65535 s, not {n}")
@@ -756,7 +783,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("last", help="last known position")
     sub.add_parser("sos", help="emergency state")
-    sub.add_parser("tracking", help="tracking interval")
+    sub.add_parser("tracking", help="tracking on/off, interval, last report")
     sub.add_parser("pending", help="pending location requests")
     sub.add_parser("status", help="everything free at once: position (checked), SOS, request, tracking")
     h = sub.add_parser("history", help="positions and messages between two dates",
@@ -818,17 +845,18 @@ def main():
         for p in last_positions(api, imei).values():
             show_position_checked(p, hist)
         sos, pend = sos_states(api, imei), pending_states(api, imei)
-        trk = {d.get("imei"): d.get("interval") for d in
+        trk = {d.get("imei"): d for d in
                (api.get("Tracking/Tracking", IMEI=imei) or {}).get("devices") or []}
         for i in imei_list(imei):
-            print(f"IMEI {i}: SOS {EMERGENCY.get(sos.get(i), sos.get(i))}; location request"
-                  f" {'PENDING' if pend.get(i) else 'none'}; tracking interval {trk.get(i)} s")
+            line, ws = tracking_facts(trk[i]) if i in trk else ("no tracking state", [])
+            say(f"IMEI {i}: SOS {EMERGENCY.get(sos.get(i), sos.get(i))}; location request"
+                f" {'PENDING' if pend.get(i) else 'none'}; {line}")
             if sos.get(i):
                 warn("emergency state is set")
             if pend.get(i):
                 warn(PENDING_NOTE)
-            if not trk.get(i):
-                warn("interval 0: tracking appears to be off")
+            for w in ws:
+                warn(w)
         if hist is None:
             warn("history not checked (Garmin slow)")
         return
@@ -863,11 +891,10 @@ def main():
             print(f"IMEI {d.get('imei')}: {EMERGENCY.get(d.get('state'), d.get('state'))}")
     elif args.cmd == "tracking":
         for d in data.get("devices") or []:
-            n = d.get("interval")
-            print(f"IMEI {d.get('imei')}: interval {n} s")
-            if not n:
-                warn("interval 0: tracking appears to be off (0 is not documented); the API does"
-                     " not say whether tracking is on, only the interval")
+            line, ws = tracking_facts(d)
+            print(f"IMEI {d.get('imei')}: {line}")
+            for w in ws:
+                warn(w)
     elif args.cmd == "pending":
         devs = data.get("devices") or []
         if not devs:
@@ -894,7 +921,7 @@ def main():
         prev, last_cmd = {}, None
         for t, kind, x in sorted(rows, key=lambda r: (r[0], r[1])):
             if kind == 1:
-                say(f">> {local(t)}  sent: {describe_command(x)}  (inreach.py)")
+                say(f">> {local(t)}  sent: {describe_command(x)}  ({x.get('source') or 'inreach.py'})")
                 last_cmd = x
                 continue
             show_position(x, prev.get(x.get("imei")), delta=True)
@@ -904,7 +931,7 @@ def main():
             if is_fix(x):            # contacts without a fix do not count as positions
                 prev[x.get("imei")] = x
         # what is open now (the API keeps no list of past requests)
-        pend, trk = pending_states(api, imei), {d.get("imei"): d.get("interval") for d in
+        pend, trk = pending_states(api, imei), {d.get("imei"): d for d in
                                                (api.get("Tracking/Tracking", IMEI=imei) or {}).get("devices") or []}
         print()
         for i in sorted(wanted):
@@ -915,8 +942,13 @@ def main():
                 say(f"NOW: location request OPEN for IMEI {i}{since}")
             else:
                 say(f"NOW: no open location request for IMEI {i}")
-            say(f"NOW: tracking interval {trk.get(i)} s"
-                + (" (tracking appears to be off)" if not trk.get(i) else ""))
+            if i in trk:
+                line, ws = tracking_facts(trk[i])
+                say(f"NOW: {line}")
+                for w in ws:
+                    warn(w)
+            else:
+                say(f"NOW: no tracking state for IMEI {i}")
 
 
 if __name__ == "__main__":
