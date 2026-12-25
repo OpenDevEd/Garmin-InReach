@@ -14,6 +14,7 @@ the raw data and is not stored. Cases marked "reconstructed" rebuild what was
 seen on 24 Dec 2026 (notes in RESUME/README) where the answer itself was not saved.
 """
 import copy
+import datetime as dt
 import json
 import os
 import sys
@@ -159,6 +160,25 @@ def main(raw):
     fx["tracking-late"] = dict(copy.deepcopy(fx["synthetic-drive"]), now="2026-12-25T15:00:00+01:00",
                                description="Synthetic: the drive read at 15:00, 80 min after the last "
                                            "point, tracking still on every 600 s.")
+
+    # 8-11. The 24 Dec tracking test seen at different moments (history and commands up to then):
+    #    16:34 accepted, 16:40 confirmed, 17:30 stopped (the 14400 s evening), 18:14 not applied.
+    def upto(now_iso, desc, tracking):
+        now_ms = int(dt.datetime.fromisoformat(now_iso).timestamp() * 1000)
+        items = [x for x in hist if int(x["timestamp"][6:-2]) <= now_ms]
+        return {"description": desc, "now": now_iso, "tz": tz,
+                "last": {"locations": [items[-1]]}, "history": {"historyItems": items},
+                "tracking": {"devices": [dict(tracking, imei=FAKE_IMEI)]},
+                "commands": [c for c in cmds
+                             if dt.datetime.fromisoformat(c["time"]).timestamp() * 1000 <= now_ms]}
+    fx["track-accepted"] = upto("2026-12-24T16:34:00+01:00", "24 Dec 16:34: track on sent 16:33, no point yet.",
+                                {"tracking": True, "interval": 600, "lastReport": "2026-12-24T15:31:00"})
+    fx["track-confirmed"] = upto("2026-12-24T16:40:00+01:00", "24 Dec 16:40: first point 16:34:45.",
+                                 {"tracking": True, "interval": 600, "lastReport": "2026-12-24T15:34:45"})
+    fx["track-stopped"] = upto("2026-12-24T17:30:00+01:00", "24 Dec 17:30: two points, then none; API shows 14400 s.",
+                               {"tracking": True, "interval": 14400, "lastReport": "2026-12-24T15:44:45"})
+    fx["track-not-applied"] = upto("2026-12-24T18:14:40+01:00", "24 Dec 18:14: track on sent 17:47, no point.",
+                                   {"tracking": True, "interval": 600, "lastReport": "2026-12-24T15:44:45"})
 
     out = os.path.join(os.path.dirname(os.path.realpath(__file__)), "fixtures")
     os.makedirs(out, exist_ok=True)

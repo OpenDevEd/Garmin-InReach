@@ -4,7 +4,8 @@
 import * as api from "./api";
 import type { CallRecord } from "./api";
 import {
-  Position, Warning, duration, isFix, local, parseTime, positionLines, positionWarnings, trackingFacts,
+  Position, Warning, duration, isFix, lastTrackingCommand, local, parseTime, positionLines, positionWarnings,
+  trackingCommandCheck, trackingFacts,
 } from "./interpret";
 import { mapOf } from "./map";
 import { $, h, isoDay, lines, warnList } from "./ui";
@@ -151,17 +152,29 @@ async function waitFor(sent: CallRecord | null) {
 async function refreshTracking() {
   const box = $("home-tracking");
   if (!ctx.ready(box)) return;
-  const [trk, sos] = await Promise.all([
+  const today = new Date();
+  const [trk, sos, hist] = await Promise.all([
     api.get("Tracking/Tracking", { IMEI: ctx.imei() }),
-    api.get("Emergency/State", { IMEI: ctx.imei() })]);
+    api.get("Emergency/State", { IMEI: ctx.imei() }),
+    api.get("Location/History", { IMEIs: ctx.imei(), Start: isoDay(new Date(today.getTime() - 2 * 86400e3)),
+      End: isoDay(new Date(today.getTime() + 86400e3)) }, 15)]);
   if (trk.error) { box.replaceChildren(h("p", { class: "cerr" }, `Could not read tracking: ${trk.error} (#${trk.id})`)); return; }
   const devs = trk.response_json?.devices ?? [];
   const on = devs.some((d: any) => d.tracking);
   const inSos = (sos.response_json?.devices ?? []).some((d: any) => d.state === 2);
   const facts = devs.map((d: any) => trackingFacts(d));
+  // What became of our last tracking command: only points prove the device applied it.
+  const cmds = await api.commandsRead().catch(() => []);
+  const histItems: Position[] | null = hist.error ? null : hist.response_json?.historyItems ?? [];
+  const checks = ids().map((i) => trackingCommandCheck(lastTrackingCommand(cmds, i), i, histItems));
+  const stateClass: Record<string, string> = { confirmed: "cok", accepted: "cdry", off: "", stopped: "cerr",
+    "not-applied": "cerr", "off-not-applied": "cerr" };
   box.replaceChildren(h("div", {},
-    ...facts.map((f: any) => h("div", { class: "big" }, f.lines[0])),
+    ...facts.map((f: any) => h("div", { class: "big" }, "Garmin: " + f.lines[0])),
     ...facts.map((f: any) => warnList(f.warnings)),
+    ...checks.map((c) => c && h("div", {},
+      h("div", { class: stateClass[c.state] ?? "" }, "Last command: " + c.line), warnList(c.warnings))),
+    histItems === null ? h("p", { class: "cerr" }, `Could not check the last command against history: ${hist.error} (#${hist.id})`) : null,
     inSos ? h("p", { class: "cerr big" }, "The device is in SOS: it tracks by itself, and Garmin refuses tracking commands.")
       : confirmButton(on ? "Switch tracking off" : `Switch tracking on (${EVERY})`,
           on ? "Switching tracking off goes to the device and is charged. Send?"
@@ -174,7 +187,8 @@ async function refreshTracking() {
               : `Sent at ${stamp(new Date(r.time))} (#${r.id}). It takes effect when the device next hears from the satellite; ` +
                 "check the device's tracking screen."));
           }),
-    h("p", { class: "muted small" }, `Read at ${stamp()} (#${trk.id}, #${sos.id}).`)));
+    h("p", { class: "muted small" }, `Read at ${stamp()} (#${trk.id}, #${sos.id}, #${hist.id}). Garmin's tracking ` +
+      "state is what it stored; only points prove that the device applied a command.")));
 }
 
 // ------------------------------------------------------------------ setup
@@ -196,7 +210,19 @@ export async function refreshHome() {
   }
 }
 
+let refreshing = false;
+const AUTO_S = 180;
+async function guardedRefresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try { await refreshHome(); } finally { refreshing = false; }
+  $("home-auto").textContent = `Refreshes by itself every ${AUTO_S / 60} min while this tab is open (free); last ${stamp()}.`;
+}
+
 export function setupHome(c: Ctx) {
   ctx = c;
-  $("home-refresh").addEventListener("click", refreshHome);
+  $("home-refresh").addEventListener("click", guardedRefresh);
+  setInterval(() => {
+    if (!$("view-home").hidden && !document.hidden) guardedRefresh();
+  }, AUTO_S * 1000);
 }

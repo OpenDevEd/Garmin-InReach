@@ -630,9 +630,74 @@ def tracking_facts(d, now=None):
                       " ago: points are missing (device off, no sky view, or the device has not"
                       " applied the setting)")
     if d.get("tracking") and n and n > 3600:
-        ws.append(f"interval {duration(n)}: longer than any we set (14400 s appeared unasked on"
-                  " 24 Dec 2026)")
+        ws.append(f"interval {duration(n)}, not set from here. On 24 Dec 2026 this appeared after two"
+                  " points while the device stood still; one possible cause (not confirmed): the device"
+                  " slows tracking when it is not moving")
     return line, ws
+
+
+TRACK_PATHS = ("Tracking/Tracking", "Tracking/Interval")
+
+
+def last_tracking_command(cmds, imei):
+    mine = [e for e in cmds if e.get("path") in TRACK_PATHS and imei in command_imeis(e)
+            and parse_time(e.get("time"))]
+    return max(mine, key=lambda e: parse_time(e["time"])) if mine else None
+
+
+def tracking_command_check(cmd, imei, hist, now=None):
+    """What became of the last tracking command: (state, line, warnings). Garmin's tracking state
+    shows what it stored, not what the device does (seen 24 Dec 2026: a command at 17:47 accepted,
+    the device never applied it), so only points prove that tracking runs. Same rules as the app's
+    trackingCommandCheck (tauri-app/src/interpret.ts)."""
+    if not cmd or hist is None:
+        return None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    tc = parse_time(cmd["time"])
+    dev = next((d for d in (cmd.get("body") or {}).get("devices") or [] if d.get("imei") == imei), {})
+    on = True if cmd["path"] == "Tracking/Interval" else bool(dev.get("tracking"))
+    n = dev.get("interval") or 600
+    what = f"{describe_command(cmd)} at {local(tc)}"
+
+    def ts(x):
+        t = parse_time(x.get("timestamp"))
+        return t.replace(tzinfo=dt.timezone.utc) if t and t.tzinfo is None else t
+    after = sorted(ts(x) for x in hist if x.get("imei") in (None, imei) and is_fix(x) and ts(x) > tc)
+    since = (now - tc).total_seconds()
+    grace = n + 300
+    if not on:
+        late = [t for t in after if t > tc + dt.timedelta(seconds=grace)]
+        if late:
+            return ("off-not-applied", f"{what}: points still arrive (last {local(late[-1])})",
+                    ["points came after the off command and its grace time: the device has probably"
+                     " not received it; a manual message check on the device makes it fetch commands"])
+        return ("off", f"{what}: no points since (the API cannot confirm off any other way)", [])
+    if not after:
+        if since <= grace:
+            return ("accepted", f"{what}: accepted by Garmin, not yet confirmed by the device (first"
+                    f" point expected within about {duration(grace)})", [])
+        return ("not-applied", f"{what}: no point since ({duration(since)} ago)",
+                [f"no point since the command, {duration(since)} ago: the device has probably not"
+                 " received or applied it (seen 24 Dec 2026). A manual message check on the device"
+                 " makes it fetch commands"])
+    first, last = after[0], after[-1]
+    line = (f"{what}: device confirmed, first point {local(first)} ({duration((first - tc).total_seconds())}"
+            f" after the command), {len(after)} point(s) since, last {local(last)}")
+    gap = (now - last).total_seconds()
+    if gap > grace:
+        return ("stopped", line, [f"points stopped: none for {duration(gap)}, although the interval is"
+                                  f" {duration(n)} (seen 24 Dec 2026, after two points)"])
+    return ("confirmed", line, [])
+
+
+def show_command_check(imei, hist):
+    c = tracking_command_check(last_tracking_command(read_commands(), imei), imei, hist)
+    if c:
+        say(f"last tracking command: {c[1]}", indent="  ", hang="    ")
+        for w in c[2]:
+            warn(w)
+    elif hist is None:
+        warn("could not check the last tracking command against history (Garmin slow)")
 
 
 def check_interval(n):
@@ -857,6 +922,7 @@ def main():
                 warn(PENDING_NOTE)
             for w in ws:
                 warn(w)
+            show_command_check(i, hist)
         if hist is None:
             warn("history not checked (Garmin slow)")
         return
@@ -890,11 +956,14 @@ def main():
         for d in data.get("devices") or []:
             print(f"IMEI {d.get('imei')}: {EMERGENCY.get(d.get('state'), d.get('state'))}")
     elif args.cmd == "tracking":
-        for d in data.get("devices") or []:
+        devs = data.get("devices") or []
+        hist = recent_history(api, imei, days=2) if devs else None
+        for d in devs:
             line, ws = tracking_facts(d)
             print(f"IMEI {d.get('imei')}: {line}")
             for w in ws:
                 warn(w)
+            show_command_check(d.get("imei"), hist)
     elif args.cmd == "pending":
         devs = data.get("devices") or []
         if not devs:

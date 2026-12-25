@@ -275,8 +275,64 @@ export function trackingFacts(d: { tracking?: boolean; interval?: number; lastRe
     }
   }
   if (d.tracking && d.interval && d.interval > 3600) {
-    warnings.push({ text: `interval ${duration(d.interval)}: longer than any we set (14400 s appeared ` +
-      "unasked on 24 Dec 2026)", rule: "interval > 1 h" });
+    warnings.push({ text: `interval ${duration(d.interval)}, not set from here. On 24 Dec 2026 this appeared ` +
+      "after two points while the device stood still; one possible cause (not confirmed): the device slows " +
+      "tracking when it is not moving", rule: "interval > 1 h" });
   }
   return { lines, warnings };
+}
+
+/** What became of the last tracking command: accepted by Garmin, confirmed by the device (a point
+ *  after it), points stopped, or not applied (no point within interval + 5 min). Garmin's
+ *  tracking state shows what it stored, not what the device does (seen 24 Dec 2026: a command at
+ *  17:47 accepted, the device never applied it), so only points prove that tracking runs. */
+export interface CommandCheck { state: string; line: string; warnings: Warning[] }
+const TRACK_PATHS = ["Tracking/Tracking", "Tracking/Interval"];
+export function lastTrackingCommand(cmds: CommandEntry[], imei: number): CommandEntry | null {
+  const mine = cmds.filter((e) => TRACK_PATHS.includes(e.path) && commandImeis(e).has(imei) && parseTime(e.time));
+  mine.sort((a, b) => parseTime(a.time)!.getTime() - parseTime(b.time)!.getTime());
+  return mine.length ? mine[mine.length - 1] : null;
+}
+
+export function trackingCommandCheck(cmd: CommandEntry | null, imei: number, hist: Position[] | null,
+                                     now = new Date()): CommandCheck | null {
+  if (!cmd || hist === null) return null;
+  const tc = parseTime(cmd.time)!;
+  const dev = ((cmd.body ?? {}).devices ?? []).find((d: any) => d.imei === imei) ?? {};
+  const on = cmd.path === "Tracking/Interval" ? true : !!dev.tracking;
+  const n: number = dev.interval ?? 600;
+  const what = `${describeCommand(cmd)} at ${local(tc)}`;
+  const after = hist.filter((x) => (x.imei == null || x.imei === imei) && isFix(x) && parseTime(x.timestamp)!.getTime() > tc.getTime())
+    .map((x) => parseTime(x.timestamp)!).sort((a, b) => a.getTime() - b.getTime());
+  const since = (now.getTime() - tc.getTime()) / 1000;
+  const grace = n + 300;
+  if (!on) {
+    const late = after.filter((t) => t.getTime() > tc.getTime() + grace * 1000);
+    return late.length
+      ? { state: "off-not-applied", line: `${what}: points still arrive (last ${local(late[late.length - 1])})`,
+          warnings: [{ text: "points came after the off command and its grace time: the device has probably not " +
+            "received it; a manual message check on the device makes it fetch commands",
+            rule: "tracking off, a fix later than command + interval + 5 min" }] }
+      : { state: "off", line: `${what}: no points since (the API cannot confirm off any other way)`, warnings: [] };
+  }
+  if (!after.length) {
+    if (since <= grace) {
+      return { state: "accepted", line: `${what}: accepted by Garmin, not yet confirmed by the device ` +
+        `(first point expected within about ${duration(grace)})`, warnings: [] };
+    }
+    return { state: "not-applied", line: `${what}: no point since (${duration(since)} ago)`,
+      warnings: [{ text: `no point since the command, ${duration(since)} ago: the device has probably not received ` +
+        "or applied it (seen 24 Dec 2026). A manual message check on the device makes it fetch commands",
+        rule: "tracking on, no fix within interval + 5 min of the command" }] };
+  }
+  const first = after[0], last = after[after.length - 1];
+  const line = `${what}: device confirmed, first point ${local(first)} (${duration((first.getTime() - tc.getTime()) / 1000)} ` +
+    `after the command), ${after.length} point(s) since, last ${local(last)}`;
+  const gap = (now.getTime() - last.getTime()) / 1000;
+  if (gap > grace) {
+    return { state: "stopped", line, warnings: [{ text: `points stopped: none for ${duration(gap)}, although the ` +
+      `interval is ${duration(n)} (seen 24 Dec 2026, after two points)`,
+      rule: "tracking on, last fix after the command older than interval + 5 min" }] };
+  }
+  return { state: "confirmed", line, warnings: [] };
 }

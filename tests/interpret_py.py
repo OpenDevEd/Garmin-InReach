@@ -54,4 +54,10 @@ for d in fx["tracking"].get("devices") or []:
     line, ws = inreach.tracking_facts(d, now=NOW)
     out["tracking"].append({"line": line, "warnings": ws})
 out["commands"] = [inreach.describe_command(e) for e in fx["commands"]]
+imeis = sorted({d["imei"] for d in fx["tracking"].get("devices") or []}
+               | {p["imei"] for p in fx["last"].get("locations") or []})
+out["commandCheck"] = []
+for i in imeis:
+    c = inreach.tracking_command_check(inreach.last_tracking_command(fx["commands"], i), i, hist, now=NOW)
+    out["commandCheck"].append(c and {"state": c[0], "line": c[1], "warnings": c[2]})
 print(json.dumps(out, indent=1, ensure_ascii=False))

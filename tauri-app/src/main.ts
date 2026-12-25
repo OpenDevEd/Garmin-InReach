@@ -5,7 +5,7 @@ import { $, busy, card, curlFor, errorOf, h, isoDay, lines, pretty, warnList } f
 import type { Child } from "./ui";
 import { setupCommands } from "./commands";
 import { mapOf } from "./map";
-import { refreshHome, setupHome } from "./home";
+import { setupHome } from "./home";
 import {
   CommandEntry, EMERGENCY, Position, commandImeis, describeCommand, duration, isFix, local,
   mapLink, parseTime, positionLines, positionWarnings, trackingFacts,
@@ -279,5 +279,5 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("device").textContent = config.imei ? `IMEI ${config.imei}` : "no device set";
   const w = expiryWarning(config);
   if (w) $("banner").textContent = "! " + w;
-  if (config.key_set && config.imei) { tab("home"); refreshHome(); } else tab("settings");
+  if (config.key_set && config.imei) { tab("home"); $("home-refresh").click(); } else tab("settings");
 });

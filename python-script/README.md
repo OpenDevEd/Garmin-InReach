@@ -78,7 +78,14 @@ stderr with `--json`.
    older than twice the interval plus 5 min (points missing), and when the interval is over an
    hour: on 24 Dec 2026 the API showed 14400 s after two points at 600 s, although nobody set it,
    and no further points came. The device's own screen then said tracking live since 16:34, last
-   point 16:44, all points sent, interval 10 min.
+   point 16:44, all points sent, interval 10 min. One possible cause (not confirmed): the device
+   slows tracking when it is not moving.
+   **Accepted is not applied:** Garmin's tracking state is what it stored, not what the device
+   does (a `track on` at 17:47 was accepted and never applied). `tracking` and `status` therefore
+   check the last tracking command against history: *accepted* (no point yet, within interval +
+   5 min), *device confirmed* (a point after it), *points stopped* (none for interval + 5 min
+   after the last), *not applied* (no point within interval + 5 min). A manual message check on
+   the device makes it fetch commands.
 6. **The plan may hold tracking to its own interval** (usually 10 min on our Flex plan) even if
    Garmin accepts a shorter one; `track on` reminds you to check the spacing in `history`.
    Tracking stays on until `track off`, and each point is charged.

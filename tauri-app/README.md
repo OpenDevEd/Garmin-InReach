@@ -12,7 +12,10 @@ answers (step 3), then Android (step 4).
   **Request location** button that, after confirming, waits with no time limit until Garmin
   answers (checks every 30 s, free; Check now; Stop waiting, which leaves the request with
   Garmin), or waits for a request that is already open; and one button to switch tracking on
-  (every 10 min) or off, after confirming. Every call is in the console.
+  (every 10 min) or off, after confirming. Tracking shows Garmin's stored state and, separately,
+  what became of the last command (accepted, device confirmed, points stopped, not applied), as
+  only points prove that the device applied it. Home refreshes itself every 3 min while open
+  (free). Every call is in the console.
 - **Status**: last known position (with the same warnings as `inreach.py`, e.g. a contact
   without a GPS fix) on a map, tracking (on/off, interval, last report), open location request,
   SOS. Each box links to the calls it came from.

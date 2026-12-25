@@ -1,0 +1,244 @@
+{
+ "description": "24 Dec 17:30: two points, then none; API shows 14400 s.",
+ "now": "2026-12-24T17:30:00+01:00",
+ "tz": "Europe/Berlin",
+ "last": {
+  "locations": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798127085000)/",
+    "coordinate": {
+     "latitude": 54.49999,
+     "longitude": 3.0
+    },
+    "altitude": 17,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "history": {
+  "historyItems": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798108260000)/",
+    "coordinate": {
+     "latitude": 54.5,
+     "longitude": 3.0
+    },
+    "altitude": 23,
+    "speed": 0,
+    "course": 270,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798111860000)/",
+    "coordinate": {
+     "latitude": 54.500055,
+     "longitude": 2.999957
+    },
+    "altitude": 33,
+    "speed": 0,
+    "course": 158,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798121219927)/",
+    "coordinate": {
+     "latitude": 0,
+     "longitude": 0
+    },
+    "altitude": -422,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 1,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798122660000)/",
+    "coordinate": {
+     "latitude": 54.500033,
+     "longitude": 2.999915
+    },
+    "altitude": 31,
+    "speed": 0,
+    "course": 90,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798126260000)/",
+    "coordinate": {
+     "latitude": 54.500022,
+     "longitude": 3.000065
+    },
+    "altitude": 22,
+    "speed": 0,
+    "course": 202,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798126485000)/",
+    "coordinate": {
+     "latitude": 54.500012,
+     "longitude": 2.999957
+    },
+    "altitude": 12,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798127085000)/",
+    "coordinate": {
+     "latitude": 54.49999,
+     "longitude": 3.0
+    },
+    "altitude": 17,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "tracking": {
+  "devices": [
+   {
+    "tracking": true,
+    "interval": 14400,
+    "lastReport": "2026-12-24T15:44:45",
+    "imei": 300000000000001
+   }
+  ]
+ },
+ "commands": [
+  {
+   "time": "2026-12-24T10:31:57+00:00",
+   "path": "Location/LocationRequest",
+   "body": {
+    "imei": [
+     300000000000001
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T10:48:22+00:00",
+   "path": "Location/LocationRequest",
+   "body": {
+    "imei": [
+     300000000000001
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T11:49:49+00:00",
+   "path": "Tracking/Tracking",
+   "body": {
+    "devices": [
+     {
+      "imei": 300000000000001,
+      "tracking": true,
+      "interval": 60
+     }
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T13:50:07+00:00",
+   "path": "Tracking/Tracking",
+   "body": {
+    "devices": [
+     {
+      "imei": 300000000000001,
+      "tracking": false,
+      "interval": 600
+     }
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T14:10:27+00:00",
+   "path": "Location/LocationRequest",
+   "body": {
+    "imei": [
+     300000000000001
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T14:55:19+00:00",
+   "path": "Location/LocationRequest",
+   "body": {
+    "imei": [
+     300000000000001
+    ]
+   },
+   "answer": null,
+   "source": "backfilled"
+  },
+  {
+   "time": "2026-12-24T15:30:21+00:00",
+   "path": "Location/LocationRequest",
+   "body": {
+    "imei": [
+     300000000000001
+    ]
+   },
+   "answer": {
+    "devices": [
+     {
+      "imei": 300000000000001,
+      "requested": false,
+      "startDate": null,
+      "expirationDate": null
+     }
+    ]
+   }
+  },
+  {
+   "time": "2026-12-24T15:33:01+00:00",
+   "path": "Tracking/Tracking",
+   "body": {
+    "devices": [
+     {
+      "imei": 300000000000001,
+      "tracking": true,
+      "interval": 600
+     }
+    ]
+   },
+   "answer": null
+  }
+ ]
+}

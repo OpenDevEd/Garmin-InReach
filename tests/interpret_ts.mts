@@ -26,4 +26,10 @@ for (const x of [...hist].sort((a, b) => I.parseTime(a.timestamp)!.getTime() - I
   out.history.push(I.positionLines(x, prev.get(x.imei) ?? null, true, now));
   if (I.isFix(x)) prev.set(x.imei, x);
 }
+const imeis = [...new Set<number>([...(fx.tracking.devices ?? []).map((d: any) => d.imei),
+  ...(fx.last.locations ?? []).map((p: any) => p.imei)])].sort();
+(out as any).commandCheck = imeis.map((i) => {
+  const c = I.trackingCommandCheck(I.lastTrackingCommand(fx.commands, i), i, hist, now);
+  return c && { state: c.state, line: c.line, warnings: c.warnings.map((w) => w.text) };
+});
 console.log(JSON.stringify(out, null, 1));
