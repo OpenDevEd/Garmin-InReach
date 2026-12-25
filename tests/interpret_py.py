@@ -58,6 +58,8 @@ imeis = sorted({d["imei"] for d in fx["tracking"].get("devices") or []}
                | {p["imei"] for p in fx["last"].get("locations") or []})
 out["commandCheck"] = []
 for i in imeis:
-    c = inreach.tracking_command_check(inreach.last_tracking_command(fx["commands"], i), i, hist, now=NOW)
+    garmin = next((d for d in fx["tracking"].get("devices") or [] if d["imei"] == i), None)
+    c = inreach.tracking_command_check(inreach.last_tracking_command(fx["commands"], i), i, hist, now=NOW,
+                                       garmin=garmin)
     out["commandCheck"].append(c and {"state": c[0], "line": c[1], "warnings": c[2]})
 print(json.dumps(out, indent=1, ensure_ascii=False))

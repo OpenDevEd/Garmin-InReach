@@ -105,3 +105,6 @@ select option { background: var(--panel); color: var(--ink); }
 .leaflet-popup-content { color: #1f2328; }
 button.big-btn { font-size: 1.05rem; padding: 0.55rem 1.1rem; }
 #view-home .big { margin: 0.2rem 0; }
+.cnote { border-top: 1px solid var(--line); padding: 0.3rem 0; font-size: 0.88rem; color: var(--charged); }
+.maplinks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0; }
+.card.setup { border-color: var(--accent); border-width: 2px; }

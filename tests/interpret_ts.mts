@@ -29,7 +29,8 @@ for (const x of [...hist].sort((a, b) => I.parseTime(a.timestamp)!.getTime() - I
 const imeis = [...new Set<number>([...(fx.tracking.devices ?? []).map((d: any) => d.imei),
   ...(fx.last.locations ?? []).map((p: any) => p.imei)])].sort();
 (out as any).commandCheck = imeis.map((i) => {
-  const c = I.trackingCommandCheck(I.lastTrackingCommand(fx.commands, i), i, hist, now);
+  const garmin = (fx.tracking.devices ?? []).find((d: any) => d.imei === i) ?? null;
+  const c = I.trackingCommandCheck(I.lastTrackingCommand(fx.commands, i), i, hist, now, garmin);
   return c && { state: c.state, line: c.line, warnings: c.warnings.map((w) => w.text) };
 });
 console.log(JSON.stringify(out, null, 1));

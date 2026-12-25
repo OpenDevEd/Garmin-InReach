@@ -180,6 +180,24 @@ def main(raw):
     fx["track-not-applied"] = upto("2026-12-24T18:14:40+01:00", "24 Dec 18:14: track on sent 17:47, no point.",
                                    {"tracking": True, "interval": 600, "lastReport": "2026-12-24T15:44:45"})
 
+    # 12-15. Tracking changed elsewhere (synthetic, on the drive): Garmin shows ON with no command
+    #    from here; ON after our off; off after our on; points after our off while Garmin shows off.
+    drive_fx = fx["synthetic-drive"]
+    on_cmd = drive_fx["commands"][0]
+    off_cmd = dict(copy.deepcopy(on_cmd), time="2026-12-25T12:10:00+00:00")   # 13:10 CET
+    off_cmd["body"]["devices"][0]["tracking"] = False
+    def variant(desc, commands, tracking):
+        return dict(copy.deepcopy(drive_fx), description=desc, commands=commands,
+                    tracking={"devices": [dict(tracking, imei=FAKE_IMEI)]})
+    fx["on-elsewhere-no-command"] = variant("Synthetic: Garmin shows tracking ON; no command from here.", [],
+                                            {"tracking": True, "interval": 600, "lastReport": "2026-12-25T12:40:00"})
+    fx["on-elsewhere-after-off"] = variant("Synthetic: our last command was OFF; Garmin shows ON.", [on_cmd, off_cmd],
+                                           {"tracking": True, "interval": 600, "lastReport": "2026-12-25T12:40:00"})
+    fx["off-elsewhere"] = variant("Synthetic: our last command was ON; Garmin shows off.", [on_cmd],
+                                  {"tracking": False, "interval": 600, "lastReport": "2026-12-25T12:40:00"})
+    fx["off-points"] = variant("Synthetic: our last command was OFF, Garmin shows off, points still came.",
+                               [on_cmd, off_cmd], {"tracking": False, "interval": 600, "lastReport": "2026-12-25T12:40:00"})
+
     out = os.path.join(os.path.dirname(os.path.realpath(__file__)), "fixtures")
     os.makedirs(out, exist_ok=True)
     for name, f in fx.items():

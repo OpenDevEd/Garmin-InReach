@@ -14,8 +14,11 @@ answers (step 3), then Android (step 4).
   Garmin), or waits for a request that is already open; and one button to switch tracking on
   (every 10 min) or off, after confirming. Tracking shows Garmin's stored state and, separately,
   what became of the last command (accepted, device confirmed, points stopped, not applied), as
-  only points prove that the device applied it. Home refreshes itself every 3 min while open
-  (free). Every call is in the console.
+  only points prove that the device applied it; it also notices tracking switched on or off
+  elsewhere (on the device or explore.garmin.com) and changes between reads, which also go to the
+  console as notes. Buttons open the last position in OpenStreetMap or Google Maps, and on
+  Android in any map app (geo:). Home refreshes itself every 3 min while open (free). Every call
+  is in the console.
 - **Status**: last known position (with the same warnings as `inreach.py`, e.g. a contact
   without a GPS fix) on a map, tracking (on/off, interval, last report), open location request,
   SOS. Each box links to the calls it came from.
@@ -23,7 +26,8 @@ answers (step 3), then Android (step 4).
   shown in place, and the time from the last command to each record; above it, a map of the
   track (numbered points, the last in red; records without a fix are left out).
 - **Raw GET**: any API path, the answer as it came.
-- **Settings**: API key, IMEI(s), API address, key expiry date.
+- **Settings**: API key, IMEI(s), API address, key expiry date. Without a key or IMEI the app
+  opens here with a set-up prompt.
 - **Console**: every call, free or charged, newest first. Open one to see the URL, the headers
   (key masked: last 4 characters), the body sent, the answer as received, the time taken, and
   the same call as `curl`. Each warning names the rule that produced it.

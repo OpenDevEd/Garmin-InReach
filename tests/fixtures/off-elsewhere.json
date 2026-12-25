@@ -1,0 +1,124 @@
+{
+ "description": "Synthetic: our last command was ON; Garmin shows off.",
+ "now": "2026-12-25T13:44:00+01:00",
+ "tz": "Europe/Berlin",
+ "last": {
+  "locations": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798202400000)/",
+    "coordinate": {
+     "latitude": 54.535,
+     "longitude": 3.061
+    },
+    "altitude": 24,
+    "speed": 72,
+    "course": 63,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "history": {
+  "historyItems": [
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798200000000)/",
+    "coordinate": {
+     "latitude": 54.5,
+     "longitude": 3.0
+    },
+    "altitude": 20,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798200600000)/",
+    "coordinate": {
+     "latitude": 54.51,
+     "longitude": 3.012
+    },
+    "altitude": 21,
+    "speed": 48,
+    "course": 37,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798201200000)/",
+    "coordinate": {
+     "latitude": 54.521,
+     "longitude": 3.03
+    },
+    "altitude": 22,
+    "speed": 61,
+    "course": 48,
+    "gpsFixStatus": 3,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798201800000)/",
+    "coordinate": {
+     "latitude": 54.521,
+     "longitude": 3.03
+    },
+    "altitude": 23,
+    "speed": 0,
+    "course": 0,
+    "gpsFixStatus": 0,
+    "textMessage": "",
+    "recipients": []
+   },
+   {
+    "imei": 300000000000001,
+    "timestamp": "/Date(1798202400000)/",
+    "coordinate": {
+     "latitude": 54.535,
+     "longitude": 3.061
+    },
+    "altitude": 24,
+    "speed": 72,
+    "course": 63,
+    "gpsFixStatus": 4,
+    "textMessage": "",
+    "recipients": []
+   }
+  ]
+ },
+ "tracking": {
+  "devices": [
+   {
+    "tracking": false,
+    "interval": 600,
+    "lastReport": "2026-12-25T12:40:00",
+    "imei": 300000000000001
+   }
+  ]
+ },
+ "commands": [
+  {
+   "time": "2026-12-25T11:58:00+00:00",
+   "path": "Tracking/Tracking",
+   "body": {
+    "devices": [
+     {
+      "imei": 300000000000001,
+      "tracking": true,
+      "interval": 600
+     }
+    ]
+   },
+   "answer": null,
+   "source": "tauri-app"
+  }
+ ]
+}

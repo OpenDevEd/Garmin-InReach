@@ -645,12 +645,19 @@ def last_tracking_command(cmds, imei):
     return max(mine, key=lambda e: parse_time(e["time"])) if mine else None
 
 
-def tracking_command_check(cmd, imei, hist, now=None):
+def tracking_command_check(cmd, imei, hist, now=None, garmin=None):
     """What became of the last tracking command: (state, line, warnings). Garmin's tracking state
     shows what it stored, not what the device does (seen 24 Dec 2026: a command at 17:47 accepted,
-    the device never applied it), so only points prove that tracking runs. Same rules as the app's
-    trackingCommandCheck (tauri-app/src/interpret.ts)."""
-    if not cmd or hist is None:
+    the device never applied it), so only points prove that tracking runs. garmin is Garmin's
+    stored state for this IMEI (GET Tracking/Tracking), used to notice tracking switched on or off
+    elsewhere. Same rules as the app's trackingCommandCheck (tauri-app/src/interpret.ts)."""
+    elsewhere = "switched on elsewhere (on the device or on explore.garmin.com)"
+    if not cmd:
+        if garmin and garmin.get("tracking"):
+            return ("on-elsewhere", "Garmin shows tracking ON, but no tracking command was sent from here"
+                    f" or from inreach.py: {elsewhere}", [])
+        return None
+    if hist is None:
         return None
     now = now or dt.datetime.now(dt.timezone.utc)
     tc = parse_time(cmd["time"])
@@ -666,12 +673,19 @@ def tracking_command_check(cmd, imei, hist, now=None):
     since = (now - tc).total_seconds()
     grace = n + 300
     if not on:
+        if garmin and garmin.get("tracking"):
+            return ("on-elsewhere", f"{what}, but Garmin now shows tracking ON: {elsewhere}, or Garmin has"
+                    " not taken the off", [])
         late = [t for t in after if t > tc + dt.timedelta(seconds=grace)]
         if late:
-            return ("off-not-applied", f"{what}: points still arrive (last {local(late[-1])})",
-                    ["points came after the off command and its grace time: the device has probably"
-                     " not received it; a manual message check on the device makes it fetch commands"])
+            return ("off-points", f"{what}: points still arrive (last {local(late[-1])})",
+                    ["points came after the off command and its grace time: either the device has not"
+                     " received the off (a manual message check makes it fetch commands), or tracking"
+                     f" was {elsewhere}"])
         return ("off", f"{what}: no points since (the API cannot confirm off any other way)", [])
+    if garmin is not None and garmin.get("tracking") is False:
+        return ("off-elsewhere", f"{what}, but Garmin now shows tracking off: switched off elsewhere"
+                " (on the device or on explore.garmin.com)", [])
     if not after:
         if since <= grace:
             return ("accepted", f"{what}: accepted by Garmin, not yet confirmed by the device (first"
@@ -690,8 +704,8 @@ def tracking_command_check(cmd, imei, hist, now=None):
     return ("confirmed", line, [])
 
 
-def show_command_check(imei, hist):
-    c = tracking_command_check(last_tracking_command(read_commands(), imei), imei, hist)
+def show_command_check(imei, hist, garmin=None):
+    c = tracking_command_check(last_tracking_command(read_commands(), imei), imei, hist, garmin=garmin)
     if c:
         say(f"last tracking command: {c[1]}", indent="  ", hang="    ")
         for w in c[2]:
@@ -922,7 +936,7 @@ def main():
                 warn(PENDING_NOTE)
             for w in ws:
                 warn(w)
-            show_command_check(i, hist)
+            show_command_check(i, hist, trk.get(i))
         if hist is None:
             warn("history not checked (Garmin slow)")
         return
@@ -963,7 +977,7 @@ def main():
             print(f"IMEI {d.get('imei')}: {line}")
             for w in ws:
                 warn(w)
-            show_command_check(d.get("imei"), hist)
+            show_command_check(d.get("imei"), hist, d)
     elif args.cmd == "pending":
         devs = data.get("devices") or []
         if not devs:

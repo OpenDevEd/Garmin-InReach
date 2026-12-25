@@ -65,3 +65,9 @@ export function busy(btn: HTMLButtonElement, on: boolean, label?: string) {
 }
 
 export const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** A note in the console that is not an API call (e.g. a change noticed between reads). */
+export function consoleNote(text: string) {
+  const list = document.getElementById("console-list");
+  if (list) list.prepend(h("div", { class: "cnote" }, `${new Date().toLocaleTimeString("en-GB")} note: ${text}`));
+}

@@ -224,6 +224,8 @@ function renderSettings() {
   ($("set-key") as HTMLInputElement).value = "";
   const w = expiryWarning(c);
   $("key-warning").textContent = w ? "! " + w : "";
+  $("setup-prompt").hidden = c.key_set && !!c.imei;
+  $("device").textContent = c.imei ? `IMEI ${c.imei}` : "no device set";
 }
 
 async function saveSettings(e: Event) {
@@ -239,6 +241,7 @@ async function saveSettings(e: Event) {
     renderSettings();
     msg.className = "cok";
     msg.textContent = `Saved to ${config.save_path}.`;
+    if (config.key_set && config.imei && !homeShown) { homeShown = true; tab("home"); $("home-refresh").click(); }
   } catch (err) {
     msg.className = "cerr";
     msg.textContent = String(err);
@@ -248,6 +251,7 @@ async function saveSettings(e: Event) {
 // ------------------------------------------------------------------ layout
 
 let statusRead = false;
+let homeShown = false;
 function tab(name: string) {
   if (name === "status" && !statusRead && config?.key_set && config.imei) { statusRead = true; refreshStatus(); }
   document.querySelectorAll<HTMLElement>(".view").forEach((v) => (v.hidden = v.id !== `view-${name}`));
@@ -279,5 +283,5 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("device").textContent = config.imei ? `IMEI ${config.imei}` : "no device set";
   const w = expiryWarning(config);
   if (w) $("banner").textContent = "! " + w;
-  if (config.key_set && config.imei) { tab("home"); $("home-refresh").click(); } else tab("settings");
+  if (config.key_set && config.imei) { homeShown = true; tab("home"); $("home-refresh").click(); } else tab("settings");
 });

@@ -295,8 +295,15 @@ export function lastTrackingCommand(cmds: CommandEntry[], imei: number): Command
 }
 
 export function trackingCommandCheck(cmd: CommandEntry | null, imei: number, hist: Position[] | null,
-                                     now = new Date()): CommandCheck | null {
-  if (!cmd || hist === null) return null;
+                                     now = new Date(), garmin?: { tracking?: boolean } | null): CommandCheck | null {
+  const elsewhere = "switched on elsewhere (on the device or on explore.garmin.com)";
+  if (!cmd) {
+    return garmin?.tracking
+      ? { state: "on-elsewhere", line: "Garmin shows tracking ON, but no tracking command was sent from here or from " +
+          `inreach.py: ${elsewhere}`, warnings: [] }
+      : null;
+  }
+  if (hist === null) return null;
   const tc = parseTime(cmd.time)!;
   const dev = ((cmd.body ?? {}).devices ?? []).find((d: any) => d.imei === imei) ?? {};
   const on = cmd.path === "Tracking/Interval" ? true : !!dev.tracking;
@@ -307,13 +314,21 @@ export function trackingCommandCheck(cmd: CommandEntry | null, imei: number, his
   const since = (now.getTime() - tc.getTime()) / 1000;
   const grace = n + 300;
   if (!on) {
+    if (garmin?.tracking) {
+      return { state: "on-elsewhere", line: `${what}, but Garmin now shows tracking ON: ${elsewhere}, or Garmin has ` +
+        "not taken the off", warnings: [] };
+    }
     const late = after.filter((t) => t.getTime() > tc.getTime() + grace * 1000);
     return late.length
-      ? { state: "off-not-applied", line: `${what}: points still arrive (last ${local(late[late.length - 1])})`,
-          warnings: [{ text: "points came after the off command and its grace time: the device has probably not " +
-            "received it; a manual message check on the device makes it fetch commands",
+      ? { state: "off-points", line: `${what}: points still arrive (last ${local(late[late.length - 1])})`,
+          warnings: [{ text: "points came after the off command and its grace time: either the device has not " +
+            `received the off (a manual message check makes it fetch commands), or tracking was ${elsewhere}`,
             rule: "tracking off, a fix later than command + interval + 5 min" }] }
       : { state: "off", line: `${what}: no points since (the API cannot confirm off any other way)`, warnings: [] };
+  }
+  if (garmin && garmin.tracking === false) {
+    return { state: "off-elsewhere", line: `${what}, but Garmin now shows tracking off: switched off elsewhere ` +
+      "(on the device or on explore.garmin.com)", warnings: [] };
   }
   if (!after.length) {
     if (since <= grace) {
@@ -335,4 +350,17 @@ export function trackingCommandCheck(cmd: CommandEntry | null, imei: number, his
       rule: "tracking on, last fix after the command older than interval + 5 min" }] };
   }
   return { state: "confirmed", line, warnings: [] };
+}
+
+/** A change in Garmin's tracking state between two reads, in words, or null. */
+export function trackingChange(before: { tracking?: boolean; interval?: number }, after: { tracking?: boolean; interval?: number },
+                               t0: Date, t1: Date, cmds: CommandEntry[], imei: number): string | null {
+  if (!!before.tracking === !!after.tracking && before.interval === after.interval) return null;
+  const st = (d: { tracking?: boolean; interval?: number }) => d.tracking ? `ON ${d.interval} s` : "off";
+  const ours = cmds.filter((e) => TRACK_PATHS.includes(e.path) && commandImeis(e).has(imei) && parseTime(e.time) &&
+    parseTime(e.time)!.getTime() > t0.getTime() - 60e3 && parseTime(e.time)!.getTime() <= t1.getTime() + 60e3);
+  const cause = ours.length
+    ? `after ${ours.map((e) => `${describeCommand(e)} (${e.source ?? "inreach.py"}) at ${local(parseTime(e.time))}`).join(", ")}`
+    : "no command from here or from inreach.py: changed on the device, on explore.garmin.com, or by Garmin";
+  return `Tracking changed between ${local(t0)} and ${local(t1)}: ${st(before)} → ${st(after)}; ${cause}`;
 }

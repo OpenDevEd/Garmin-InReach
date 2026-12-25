@@ -5,10 +5,11 @@ import * as api from "./api";
 import type { CallRecord } from "./api";
 import {
   Position, Warning, duration, isFix, lastTrackingCommand, local, parseTime, positionLines, positionWarnings,
-  trackingCommandCheck, trackingFacts,
+  trackingChange, trackingCommandCheck, trackingFacts,
 } from "./interpret";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { mapOf } from "./map";
-import { $, h, isoDay, lines, warnList } from "./ui";
+import { $, consoleNote, h, isoDay, lines, warnList } from "./ui";
 
 interface Ctx { imei: () => string; ready: (el: HTMLElement) => boolean }
 let ctx: Ctx;
@@ -33,6 +34,23 @@ function confirmButton(label: string, question: string, action: () => Promise<vo
 
 // ------------------------------------------------------------------ position
 
+const isAndroid = /Android/i.test(navigator.userAgent);
+
+/** Links to the position in OpenStreetMap and Google Maps, and on Android a geo: link that opens
+ *  any map app. Opened outside the app (system browser or map app). */
+function mapLinks(p: Position): HTMLElement {
+  const la = p.coordinate!.latitude!.toFixed(6), lo = p.coordinate!.longitude!.toFixed(6);
+  const label = encodeURIComponent(`inReach ${local(parseTime(p.timestamp))}`);
+  const links: [string, string][] = [
+    ["OpenStreetMap", `https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=17/${la}/${lo}`],
+    ["Google Maps", `https://www.google.com/maps/search/?api=1&query=${la},${lo}`],
+  ];
+  if (isAndroid) links.push(["Map app (geo:)", `geo:${la},${lo}?q=${la},${lo}(${label})`]);
+  return h("div", { class: "maplinks" }, ...links.map(([name, url]) =>
+    h("button", { title: url, onclick: () => openUrl(url).catch((e) => consoleNote(`could not open ${url}: ${e}`)) },
+      `Open in ${name}`)));
+}
+
 async function refreshPosition(): Promise<Position[]> {
   const out = $("home-position");
   if (!ctx.ready(out)) return [];
@@ -51,6 +69,7 @@ async function refreshPosition(): Promise<Position[]> {
       const t = parseTime(p.timestamp);
       return h("div", {},
         h("div", { class: "big" }, isFix(p) ? local(t) : `${local(t)} (contact without a GPS fix)`),
+        isFix(p) ? mapLinks(p) : null,
         h("details", {}, h("summary", { class: "muted" }, "details"), lines(positionLines(p))),
         warnList(positionWarnings(p, histItems)));
     }),
@@ -149,6 +168,9 @@ async function waitFor(sent: CallRecord | null) {
 
 // ------------------------------------------------------------------ tracking
 
+const lastRead = new Map<number, { dev: any; at: Date }>();
+const changes: string[] = [];
+
 async function refreshTracking() {
   const box = $("home-tracking");
   if (!ctx.ready(box)) return;
@@ -166,15 +188,25 @@ async function refreshTracking() {
   // What became of our last tracking command: only points prove the device applied it.
   const cmds = await api.commandsRead().catch(() => []);
   const histItems: Position[] | null = hist.error ? null : hist.response_json?.historyItems ?? [];
-  const checks = ids().map((i) => trackingCommandCheck(lastTrackingCommand(cmds, i), i, histItems));
+  const checks = ids().map((i) => trackingCommandCheck(lastTrackingCommand(cmds, i), i, histItems, new Date(),
+    devs.find((d: any) => d.imei === i) ?? null));
+  // Changes in Garmin's tracking state since the previous read.
+  const readAt = new Date();
+  for (const d of devs) {
+    const prev = lastRead.get(d.imei);
+    const change = prev && trackingChange(prev.dev, d, prev.at, readAt, cmds, d.imei);
+    if (change) { changes.unshift(change); consoleNote(change); }
+    lastRead.set(d.imei, { dev: d, at: readAt });
+  }
   const stateClass: Record<string, string> = { confirmed: "cok", accepted: "cdry", off: "", stopped: "cerr",
-    "not-applied": "cerr", "off-not-applied": "cerr" };
+    "not-applied": "cerr", "off-points": "cerr", "on-elsewhere": "cdry", "off-elsewhere": "cdry" };
   box.replaceChildren(h("div", {},
     ...facts.map((f: any) => h("div", { class: "big" }, "Garmin: " + f.lines[0])),
     ...facts.map((f: any) => warnList(f.warnings)),
     ...checks.map((c) => c && h("div", {},
       h("div", { class: stateClass[c.state] ?? "" }, "Last command: " + c.line), warnList(c.warnings))),
     histItems === null ? h("p", { class: "cerr" }, `Could not check the last command against history: ${hist.error} (#${hist.id})`) : null,
+    changes.length ? h("ul", { class: "warnings" }, ...changes.slice(0, 5).map((c) => h("li", {}, c))) : null,
     inSos ? h("p", { class: "cerr big" }, "The device is in SOS: it tracks by itself, and Garmin refuses tracking commands.")
       : confirmButton(on ? "Switch tracking off" : `Switch tracking on (${EVERY})`,
           on ? "Switching tracking off goes to the device and is charged. Send?"
