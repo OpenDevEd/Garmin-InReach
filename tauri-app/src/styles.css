@@ -46,6 +46,7 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 0.2rem 0; }
 .cerr { color: var(--err); }
 .cdry { color: var(--charged); }
 .big { font-size: 1.2rem; font-weight: 700; }
+#errors:not(:empty) { padding: 0.4rem 1rem; background: var(--warn-bg); font-weight: 600; }
 #banner:not(:empty) { padding: 0.4rem 1rem; background: var(--warn-bg); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; padding: 1rem; }
@@ -88,3 +89,15 @@ details.call dd code { white-space: pre-wrap; word-break: break-all; }
 #settings-info dl dt { font-weight: 600; margin-top: 0.4rem; }
 #settings-info dl dd { margin: 0 0 0 0.5rem; word-break: break-all; }
 #settings-info code { white-space: pre-wrap; }
+
+label.inline { display: inline-block; margin-right: 0.8rem; }
+label.inline input { display: inline-block; width: 6rem; margin-left: 0.3rem; }
+label.inline select { display: inline-block; width: auto; margin-left: 0.3rem; }
+select { font: inherit; padding: 0.3rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
+.buttons { margin: 0.5rem 0; }
+button.charged-btn { border-color: var(--charged); color: var(--charged); font-weight: 600; }
+button.danger { background: var(--charged); color: var(--panel); border-color: var(--charged); font-weight: 700; }
+.confirm { padding: 0.5rem; margin: 0.4rem 0; background: var(--warn-bg); border-radius: 6px; }
+.progress > div { padding: 0.15rem 0; }
+.progress .answered { padding: 0.4rem 0; border-top: 1px solid var(--line); }
+select option { background: var(--panel); color: var(--ink); }

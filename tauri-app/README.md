@@ -3,7 +3,8 @@
 A desktop and Android app for the Garmin inReach IPC Inbound API (V2), doing what
 [`../python-script/inreach.py`](../python-script/) does, and showing every call it makes.
 
-Status: step 1 of 4 (reading only, Linux). Commands (location request, tracking) come next.
+Status: step 2 of 4 (Linux): reading and commands. Next: same results as inreach.py on saved
+answers (step 3), then Android (step 4).
 
 ## What it shows
 
@@ -18,9 +19,15 @@ Status: step 1 of 4 (reading only, Linux). Commands (location request, tracking)
   (key masked: last 4 characters), the body sent, the answer as received, the time taken, and
   the same call as `curl`. Each warning names the rule that produced it.
 
-Reads are free and are sent without asking. Commands (next step) are charged: the app will show
-the exact request, offer a dry run, and send only after confirmation. The Rust side refuses any
-POST except the three command paths, and any unconfirmed one.
+- **Commands** (charged): location request and tracking (on, off, interval). Each runs free
+  checks first (as `inreach.py`: last position, SOS, open request, tracking state), then shows
+  the exact request. **Dry run** puts it in the console without sending; **Send…** asks once
+  more before sending. After a location request the app polls (2 free calls each time, every
+  30 s by default) until the request clears, shows each check, and can stop waiting (the request
+  stays with Garmin). After a tracking command it reads the state back.
+
+Reads are free and are sent without asking. The Rust side refuses any POST except the three
+command paths, and any that is not confirmed. Errors in the app itself appear in a red banner.
 
 ## Files it uses
 

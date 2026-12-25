@@ -1,26 +1,14 @@
 // inReach app: screens and console. All text from Garmin is set with textContent, never as HTML.
 import * as api from "./api";
 import type { CallRecord, Config } from "./api";
+import { $, busy, card, curlFor, errorOf, h, isoDay, lines, pretty, warnList } from "./ui";
+import type { Child } from "./ui";
+import { setupCommands } from "./commands";
 import {
-  CommandEntry, EMERGENCY, Position, Warning, commandImeis, describeCommand, duration, isFix, local,
+  CommandEntry, EMERGENCY, Position, commandImeis, describeCommand, duration, isFix, local,
   mapLink, parseTime, positionLines, positionWarnings, trackingFacts,
 } from "./interpret";
 
-// ------------------------------------------------------------------ DOM helpers
-
-type Child = Node | string | null | undefined | false;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, any> = {},
-                                                  ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") el.className = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else if (v !== undefined && v !== null && v !== false) el.setAttribute(k, String(v));
-  }
-  for (const c of children) if (c) el.append(c);
-  return el;
-}
-const $ = (id: string) => document.getElementById(id)!;
 
 let config: Config | null = null;
 const imei = () => config?.imei ?? "";
@@ -28,18 +16,6 @@ const imei = () => config?.imei ?? "";
 // ------------------------------------------------------------------ console
 
 const records = new Map<number, CallRecord>();
-
-function curlFor(r: CallRecord): string {
-  const parts = [`curl -s ${r.method === "POST" ? "-X POST " : ""}'${r.url}'`,
-    `-H "X-API-Key: $INREACH_KEY"`, `-H 'Accept: application/json'`];
-  if (r.body != null) parts.push(`-H 'Content-Type: application/json'`, `-d '${JSON.stringify(r.body)}'`);
-  return parts.join(" \\\n  ");
-}
-
-function pretty(r: CallRecord): string {
-  if (r.response_json !== null && r.response_json !== undefined) return JSON.stringify(r.response_json, null, 2);
-  return r.response_text ?? "";
-}
 
 function renderCall(r: CallRecord): HTMLElement {
   const t = new Date(r.time);
@@ -75,40 +51,6 @@ api.onCall((r) => {
 });
 
 /** A link to a call in the console ("from #12"). */
-function callRef(r: CallRecord | undefined): Child {
-  if (!r) return null;
-  return h("a", {
-    class: "ref", href: `#call-${r.id}`, title: "show this call in the console",
-    onclick: (e: Event) => {
-      e.preventDefault();
-      const el = document.getElementById(`call-${r.id}`) as HTMLDetailsElement | null;
-      if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "nearest" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); }
-    },
-  }, `#${r.id}`);
-}
-
-// ------------------------------------------------------------------ building blocks
-
-function warnList(ws: Warning[]): HTMLElement | null {
-  if (!ws.length) return null;
-  return h("ul", { class: "warnings" }, ...ws.map((w) =>
-    h("li", {}, "! " + w.text, " ", h("span", { class: "rule" }, `rule: ${w.rule}`))));
-}
-
-function card(title: string, refs: (CallRecord | undefined)[], ...body: Child[]): HTMLElement {
-  return h("section", { class: "card" },
-    h("h3", {}, title, h("span", { class: "refs" }, ...refs.filter(Boolean).flatMap((r) => [" from ", callRef(r)]))),
-    ...body);
-}
-
-function lines(ls: string[]): HTMLElement {
-  return h("div", { class: "lines" }, ...ls.map((l, i) => h("div", { class: i ? "sub" : "" }, l)));
-}
-
-function errorOf(r: CallRecord): string | null {
-  return r.error ?? null;
-}
-
 function needConfig(target: HTMLElement): boolean {
   if (!config?.key_set || !imei()) {
     target.replaceChildren(h("p", { class: "cerr" },
@@ -117,13 +59,6 @@ function needConfig(target: HTMLElement): boolean {
   }
   return true;
 }
-
-function busy(btn: HTMLButtonElement, on: boolean, label?: string) {
-  btn.disabled = on;
-  if (label) btn.textContent = label;
-}
-
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 // ------------------------------------------------------------------ Status
 
@@ -314,6 +249,14 @@ function tab(name: string) {
   document.querySelectorAll<HTMLElement>("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
 }
 
+// Errors in the app itself are shown, never swallowed.
+function showError(msg: string) {
+  const b = document.getElementById("errors");
+  if (b) b.append(h("div", {}, `${new Date().toLocaleTimeString("en-GB")} app error: ${msg}`));
+}
+window.addEventListener("error", (e) => showError(`${e.message} (${e.filename}:${e.lineno})`));
+window.addEventListener("unhandledrejection", (e) => showError(String((e as PromiseRejectionEvent).reason)));
+
 window.addEventListener("DOMContentLoaded", async () => {
   document.querySelectorAll<HTMLElement>("nav button").forEach((b) => b.addEventListener("click", () => tab(b.dataset.tab!)));
   $("status-refresh").addEventListener("click", refreshStatus);
@@ -324,6 +267,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   const today = new Date();
   ($("hist-start") as HTMLInputElement).value = isoDay(new Date(today.getTime() - 86400e3));
   ($("hist-end") as HTMLInputElement).value = isoDay(new Date(today.getTime() + 86400e3));
+  setupCommands({ imei, baseUrl: () => config?.url ?? "", ready: needConfig });
   config = await api.configGet();
   renderSettings();
   $("device").textContent = config.imei ? `IMEI ${config.imei}` : "no device set";

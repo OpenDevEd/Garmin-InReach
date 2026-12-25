@@ -20,6 +20,7 @@
       </nav>
     </header>
     <div id="banner" class="cerr"></div>
+    <div id="errors" class="cerr"></div>
 
     <div class="layout">
       <main>
@@ -39,8 +40,31 @@
         </div>
 
         <div class="view" id="view-commands" hidden>
-          <p>Locate and tracking commands (charged) come in the next step: each will show the exact
-            request and ask before sending, with a dry run.</p>
+          <p class="muted">Commands go to the device over Iridium and are <strong>charged</strong>. Each one
+            first runs free checks, then shows the exact request: you can do a dry run (nothing sent) or
+            send it after confirming. Commands are added to the command log shared with inreach.py.</p>
+          <section class="card">
+            <h3>Location request</h3>
+            <label class="inline">Wait up to <input id="locate-wait" type="number" min="1" max="600" value="70" /> min</label>
+            <label class="inline">checking every <input id="locate-every" type="number" min="10" max="600" value="30" /> s</label>
+            <div><button id="locate-prepare">Check and prepare request…</button></div>
+            <p class="muted small">Seen 24 Dec 2026: a request is answered at the device's next contact, often its
+              hourly xx:31 fix, so it can take an hour or more.</p>
+          </section>
+          <div id="locate-out"></div>
+          <section class="card">
+            <h3>Tracking</h3>
+            <label class="inline">Action
+              <select id="track-action">
+                <option value="on">switch on</option>
+                <option value="off">switch off</option>
+                <option value="interval">change interval</option>
+              </select></label>
+            <label class="inline" id="track-interval-label">interval (s, 30-65535)
+              <input id="track-interval" type="number" min="30" max="65535" value="600" /></label>
+            <div><button id="track-prepare">Check and prepare command…</button></div>
+          </section>
+          <div id="track-out"></div>
         </div>
 
         <div class="view" id="view-raw" hidden>
