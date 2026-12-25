@@ -9,10 +9,11 @@ answers (step 3), then Android (step 4).
 ## What it shows
 
 - **Status**: last known position (with the same warnings as `inreach.py`, e.g. a contact
-  without a GPS fix), tracking (on/off, interval, last report), open location request, SOS.
-  Each box links to the calls it came from.
+  without a GPS fix) on a map, tracking (on/off, interval, last report), open location request,
+  SOS. Each box links to the calls it came from.
 - **History** for a date range, with the commands sent from this app and from `inreach.py`
-  shown in place, and the time from the last command to each record.
+  shown in place, and the time from the last command to each record; above it, a map of the
+  track (numbered points, the last in red; records without a fix are left out).
 - **Raw GET**: any API path, the answer as it came.
 - **Settings**: API key, IMEI(s), API address, key expiry date.
 - **Console**: every call, free or charged, newest first. Open one to see the URL, the headers
@@ -27,6 +28,9 @@ answers (step 3), then Android (step 4).
 
 Reads are free and are sent without asking. The Rust side refuses any POST except the three
 command paths, and any that is not confirmed. Errors in the app itself appear in a red banner.
+
+Maps use Leaflet (bundled) and tiles from tile.openstreetmap.org, which sees the area shown. Tile
+requests are not Garmin calls and are not in the console.
 
 ## Files it uses
 

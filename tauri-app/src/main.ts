@@ -4,6 +4,7 @@ import type { CallRecord, Config } from "./api";
 import { $, busy, card, curlFor, errorOf, h, isoDay, lines, pretty, warnList } from "./ui";
 import type { Child } from "./ui";
 import { setupCommands } from "./commands";
+import { mapOf } from "./map";
 import {
   CommandEntry, EMERGENCY, Position, commandImeis, describeCommand, duration, isFix, local,
   mapLink, parseTime, positionLines, positionWarnings, trackingFacts,
@@ -87,8 +88,9 @@ async function refreshStatus() {
     errorOf(last) ? h("p", { class: "cerr" }, errorOf(last)) : null,
     !errorOf(last) && !locs.length ? h("p", {}, "no position known") : null,
     ...locs.flatMap((p) => [lines(positionLines(p)),
-      isFix(p) ? h("a", { href: mapLink(p.coordinate), target: "_blank" }, "map (OpenStreetMap)") : null,
+      isFix(p) ? h("a", { href: mapLink(p.coordinate), target: "_blank" }, "open in OpenStreetMap") : null,
       warnList(positionWarnings(p, histItems))]),
+    mapOf(locs),
     histItems === null ? warnList([{ text: "could not compare with history (Garmin slow): a newer " +
       "timestamp alone does not prove a new position", rule: "history call failed" }]) : null));
 
@@ -176,7 +178,7 @@ async function loadHistory() {
     now.push(h("div", {}, `NOW: ${f.lines[0]}`), warnList(f.warnings));
   }
   out.replaceChildren(card(`History ${start} to ${end}: ${items.length} record(s), ${cmds.length} command(s) sent`,
-    [hist, pend, trk], list, h("div", { class: "now" }, ...now)));
+    [hist, pend, trk], mapOf(items, { track: true, height: 400 }), list, h("div", { class: "now" }, ...now)));
 }
 
 // ------------------------------------------------------------------ Raw GET
