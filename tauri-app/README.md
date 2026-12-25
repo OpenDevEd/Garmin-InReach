@@ -18,7 +18,6 @@ answers (step 3), then Android (step 4).
 - **Console**: every call, free or charged, newest first. Open one to see the URL, the headers
   (key masked: last 4 characters), the body sent, the answer as received, the time taken, and
   the same call as `curl`. Each warning names the rule that produced it.
-
 - **Commands** (charged): location request and tracking (on, off, interval). Each runs free
   checks first (as `inreach.py`: last position, SOS, open request, tracking state), then shows
   the exact request. **Dry run** puts it in the console without sending; **Send…** asks once
@@ -33,7 +32,7 @@ command paths, and any that is not confirmed. Errors in the app itself appear in
 
 | What | Desktop | Android |
 |---|---|---|
-| Config (`key=`, `imei=`, `url=`, `expires_ddmmyyyy=`) | `$INREACH_CONF`, else `~/.config/garmin/apikey.conf` (shared with `inreach.py`) | app's config folder |
+| Config (`key=`, `imei=`, `url=`, `expires_ddmmyyyy=`) | `$INREACH_CONF`, else `~/.config/garmin/apikey.conf` (shared with `inreach.py`) | the app's private config folder (only the app can read it) |
 | Commands sent | `$INREACH_COMMAND_LOG`, `command_log=`, else `$XDG_STATE_HOME/garmin/commands.jsonl` (shared with `inreach.py`, same format) | app's data folder |
 | Every call | `$XDG_STATE_HOME/garmin/calls.jsonl` | app's data folder |
 
