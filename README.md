@@ -7,7 +7,7 @@ Tools for Garmin inReach satellite communicators (e.g. inReach Mini 2) through G
 | Folder | What |
 |---|---|
 | [`python-script/`](python-script/) | `inreach.py`: command-line client for the IPC Inbound API V2: last known position, history, SOS state, location requests, tracking on/off, with warnings for the traps found in use. Python 3, standard library only. |
-| [`android-app/`](android-app/) | Planned. |
+| [`tauri-app/`](tauri-app/) | Desktop (Linux) and Android app doing the same, showing every call it makes and its answer. In progress: reading works; commands next. |
 
 ## Garmin's documentation
 

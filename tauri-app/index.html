@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>inReach</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>inReach</h1>
+      <span id="device" class="muted"></span>
+      <nav>
+        <button data-tab="status">Status</button>
+        <button data-tab="history">History</button>
+        <button data-tab="commands">Commands</button>
+        <button data-tab="raw">Raw GET</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+    </header>
+    <div id="banner" class="cerr"></div>
+
+    <div class="layout">
+      <main>
+        <div class="view" id="view-status" hidden>
+          <p class="muted">Reads only (free, nothing goes to the device). Every call is in the console.</p>
+          <button id="status-refresh">Refresh (free)</button>
+          <div id="status-out"></div>
+        </div>
+
+        <div class="view" id="view-history" hidden>
+          <p class="muted">Positions and messages Garmin has stored (free), with the commands sent from
+            this app and inreach.py shown in place (<code>&gt;&gt;</code> lines).</p>
+          <label>From <input type="date" id="hist-start" /></label>
+          <label>to <input type="date" id="hist-end" /></label>
+          <button id="history-load">Show (free)</button>
+          <div id="history-out"></div>
+        </div>
+
+        <div class="view" id="view-commands" hidden>
+          <p>Locate and tracking commands (charged) come in the next step: each will show the exact
+            request and ask before sending, with a dry run.</p>
+        </div>
+
+        <div class="view" id="view-raw" hidden>
+          <p class="muted">Any GET path of the API, answer shown as it came. GET only: commands are not
+            sent from here. <code>$IMEI</code> is replaced by the device's IMEI.</p>
+          <label>Path <input id="raw-path" value="Location/LastKnownLocation" size="40" /></label>
+          <label>Parameters, one <code>NAME=VALUE</code> per line
+            <textarea id="raw-params" rows="3">IMEI=$IMEI</textarea></label>
+          <button id="raw-go">GET (free)</button>
+          <div id="raw-out"></div>
+        </div>
+
+        <div class="view" id="view-settings" hidden>
+          <div id="settings-info"></div>
+          <form id="settings-form">
+            <label>API key (V2; explore.garmin.com &gt; Settings &gt; Portal Connect &gt; V2 Setup)
+              <input id="set-key" type="password" autocomplete="off" placeholder="leave empty to keep the current key" /></label>
+            <label>Key expires (DDMMYYYY, optional) <input id="set-expires" placeholder="e.g. 23062027" /></label>
+            <label>IMEI(s), comma-separated <input id="set-imei" /></label>
+            <label>API address <input id="set-url" /></label>
+            <button type="submit">Save</button>
+            <span id="settings-msg"></span>
+            <div id="key-warning" class="cerr"></div>
+          </form>
+        </div>
+      </main>
+
+      <aside id="console">
+        <div class="console-head">
+          <h2>Console</h2>
+          <span id="console-count" class="muted">no calls yet</span>
+          <button id="console-clear" class="small">Clear view</button>
+        </div>
+        <p class="muted small">Every call to Garmin, newest first: open one to see the URL, headers (key
+          masked), body, the answer as received, and the same call as curl. Also written to the call log
+          (see Settings).</p>
+        <div id="console-list"></div>
+      </aside>
+    </div>
+  </body>
+</html>
